@@ -1,0 +1,10 @@
+{
+  "name": "blueprinter",
+  "version": "1.0.0",
+  "description": "A beginner-friendly browser blueprint builder for dragging rooms, walls, furniture, materials, and fixtures onto a blueprint canvas.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "check": "node --check app.js"
+  }
+}

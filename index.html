@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BluePrinter</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <section class="print-title">
+          <span class="draft-mark">BP</span>
+          <input id="printName" aria-label="Plan name" value="My Home Plan" />
+        </section>
+        <nav class="tool-strip" aria-label="Plan tools">
+          <button class="tool active" data-tool="select" title="Move items">Move</button>
+          <button class="tool" data-tool="wall" title="Draw walls">Wall</button>
+          <button class="tool" data-tool="room" title="Add room area">Room</button>
+          <button class="tool" data-tool="measure" title="Measure distance">Measure</button>
+          <button class="tool" data-tool="erase" title="Remove items">Delete</button>
+        </nav>
+        <section class="toolbar-group">
+          <label>Spacing <input id="gridSize" type="number" min="8" max="96" step="4" value="24" /></label>
+          <label>Line up items <input id="snapToggle" type="checkbox" checked /></label>
+          <label>Zoom <input id="zoomRange" type="range" min="40" max="180" value="100" /></label>
+          <div class="advanced-settings">
+            <button id="moreSettingsBtn" type="button">More</button>
+            <div id="settingsMenu" class="settings-menu" hidden>
+            <label>Wall marks <input id="segmentSize" type="number" min="12" max="120" step="4" value="48" /></label>
+            <label>Line-up range <input id="snapStrength" type="range" min="4" max="40" value="18" /></label>
+            <label>Easy labels <input id="uprightLabelsToggle" type="checkbox" checked /></label>
+            </div>
+          </div>
+        </section>
+        <section class="actions">
+          <button id="undoBtn" title="Undo">Undo</button>
+          <button id="redoBtn" title="Redo">Redo</button>
+          <button id="newPrintBtn">New</button>
+          <details class="print-menu">
+            <summary>Print</summary>
+            <button id="savePrintBtn">Save</button>
+            <button id="loadPrintBtn">Load</button>
+            <button id="duplicatePrintBtn">Duplicate</button>
+            <button id="deletePrintBtn">Delete</button>
+            <button id="exportPrintBtn">Export</button>
+          </details>
+        </section>
+      </header>
+
+      <main class="workspace">
+        <aside class="left-rail">
+          <button class="mode active" data-mode="construction">Build</button>
+          <button class="mode" data-mode="decoration">Decorate</button>
+          <div class="mini-panel">
+            <h2>Show</h2>
+            <label><input class="layer-toggle" type="checkbox" data-layer="structure" checked /> Walls & Rooms</label>
+            <label><input class="layer-toggle" type="checkbox" data-layer="openings" checked /> Doors & Windows</label>
+            <label><input class="layer-toggle" type="checkbox" data-layer="furniture" checked /> Furniture</label>
+            <label><input class="layer-toggle" type="checkbox" data-layer="systems" checked /> Lights & Water</label>
+            <label><input class="layer-toggle" type="checkbox" data-layer="decor" checked /> Details</label>
+          </div>
+          <div class="mini-panel">
+            <h2>Look</h2>
+            <select id="themeSelect">
+              <option value="classic">Blueprint Blue</option>
+              <option value="ink">Dark Blue</option>
+              <option value="cyan">Bright Blue</option>
+              <option value="pink">Pink Paper</option>
+            </select>
+          </div>
+        </aside>
+
+        <section class="canvas-wrap" id="canvasWrap">
+          <div class="canvas-status">
+            <span id="coordReadout">x 0 / y 0</span>
+            <span id="snapReadout">Items line up automatically</span>
+          </div>
+          <svg id="blueprint" class="blueprint" tabindex="0" aria-label="Blueprint canvas">
+            <defs>
+              <pattern id="smallGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(124,236,255,.16)" stroke-width="1" />
+              </pattern>
+              <pattern id="bigGrid" width="120" height="120" patternUnits="userSpaceOnUse">
+                <rect width="120" height="120" fill="url(#smallGrid)" />
+                <path d="M 120 0 L 0 0 0 120" fill="none" stroke="rgba(216,251,255,.22)" stroke-width="1.2" />
+              </pattern>
+              <filter id="draftGlow">
+                <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#6ff2ff" flood-opacity=".65" />
+              </filter>
+            </defs>
+            <rect id="gridBack" x="-3000" y="-3000" width="9000" height="9000" fill="url(#bigGrid)" />
+            <g id="viewport">
+              <g id="roomsLayer"></g>
+              <g id="objectsLayer"></g>
+              <g id="overlayLayer"></g>
+            </g>
+          </svg>
+        </section>
+        <div class="column-resizer" data-resize="blueprint" title="Resize blueprint column"></div>
+
+        <aside class="library">
+          <div class="library-head">
+            <h1>Add Items</h1>
+            <button id="addMaterialBtn">+ Custom</button>
+          </div>
+          <div id="libraryList" class="library-list"></div>
+        </aside>
+        <div class="column-resizer" data-resize="items" title="Resize add items column"></div>
+        <aside class="properties-panel">
+          <section class="inspector" id="inspector">
+            <h2>Selected Item</h2>
+            <p class="muted">Click something on the plan to change its name, size, notes, or lock it in place.</p>
+          </section>
+        </aside>
+      </main>
+
+      <input id="loadFile" type="file" accept="application/json" hidden />
+      <div id="loadPanel" class="modal-backdrop" hidden>
+        <section class="load-panel" role="dialog" aria-modal="true" aria-labelledby="loadTitle">
+          <div class="load-panel-head">
+            <div>
+              <h2 id="loadTitle">Load Print</h2>
+              <p>Open a recent save or import a JSON file from your computer.</p>
+            </div>
+            <button id="closeLoadPanelBtn" aria-label="Close load panel">Close</button>
+          </div>
+          <div id="recentPrints" class="recent-prints"></div>
+          <div class="load-panel-actions">
+            <button id="importJsonBtn">Import JSON File</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
